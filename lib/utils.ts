@@ -1,5 +1,5 @@
 import { Transaction, Category, AppState } from './types'
-import { startOfWeek, endOfWeek, addWeeks, format, parseISO, isWithinInterval } from 'date-fns'
+import { startOfWeek, endOfWeek, addWeeks, startOfMonth, endOfMonth, addMonths, format, parseISO, isWithinInterval } from 'date-fns'
 
 export function getWeekRange(offset: number): { start: Date; end: Date } {
   const base = addWeeks(new Date(), offset)
@@ -53,8 +53,12 @@ export function getTotalWeeklyBudget(categories: Category[]): number {
   return categories.reduce((sum, c) => sum + c.weeklyBudget, 0)
 }
 
+export function effectiveWeeklyIncome(state: AppState): number {
+  return state.payFrequency === 'biweekly' ? state.weeklyIncome / 2 : state.weeklyIncome
+}
+
 export function getWeeklySurplus(state: AppState): number {
-  return state.weeklyIncome - getTotalWeeklyBudget(state.categories)
+  return effectiveWeeklyIncome(state) - getTotalWeeklyBudget(state.categories)
 }
 
 export function getMonthlySurplus(state: AppState): number {
@@ -72,6 +76,38 @@ export function getGoalETA(
   const date = new Date()
   date.setMonth(date.getMonth() + months)
   return { months, date }
+}
+
+export function getMonthRange(monthOffset: number): { start: Date; end: Date } {
+  const base = addMonths(new Date(), monthOffset)
+  return { start: startOfMonth(base), end: endOfMonth(base) }
+}
+
+export function formatMonthLabel(monthOffset: number): string {
+  if (monthOffset === 0) return 'This month'
+  if (monthOffset === -1) return 'Last month'
+  return format(addMonths(new Date(), monthOffset), 'MMMM yyyy')
+}
+
+export function transactionsInMonth(transactions: Transaction[], monthOffset: number): Transaction[] {
+  const { start, end } = getMonthRange(monthOffset)
+  return transactions.filter(tx => isWithinInterval(parseISO(tx.date), { start, end }))
+}
+
+export function getTotalMonthlySpend(transactions: Transaction[], monthOffset: number): number {
+  return transactionsInMonth(transactions, monthOffset)
+    .filter(tx => tx.type === 'expense')
+    .reduce((sum, tx) => sum + tx.amount, 0)
+}
+
+export function getMonthlySpentByCategory(
+  transactions: Transaction[],
+  categoryId: string,
+  monthOffset: number
+): number {
+  return transactionsInMonth(transactions, monthOffset)
+    .filter(tx => tx.type === 'expense' && tx.categoryId === categoryId)
+    .reduce((sum, tx) => sum + tx.amount, 0)
 }
 
 export function generateId(): string {

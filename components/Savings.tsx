@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { Plus, Trash2, CheckCircle2, Clock } from 'lucide-react'
 import { useApp } from '@/lib/context'
-import { formatMoney, getMonthlySurplus, getWeeklySurplus, getGoalETA, getTotalWeeklyBudget } from '@/lib/utils'
+import { useTheme } from '@/lib/theme'
+import { formatMoney, getMonthlySurplus, getWeeklySurplus, getGoalETA, getTotalWeeklyBudget, effectiveWeeklyIncome } from '@/lib/utils'
 import { format } from 'date-fns'
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, CartesianGrid,
@@ -11,6 +12,7 @@ import {
 
 export default function Savings() {
   const { state, addGoal, deleteGoal } = useApp()
+  const { dark } = useTheme()
   const [name, setName] = useState('')
   const [target, setTarget] = useState('')
   const [saved, setSaved] = useState('')
@@ -27,13 +29,16 @@ export default function Savings() {
     setSaved('')
   }
 
-  // Build 12-month projection data
   const projectionData = Array.from({ length: 13 }, (_, i) => ({
     month: i === 0 ? 'Now' : format(new Date(new Date().setMonth(new Date().getMonth() + i)), 'MMM yy'),
     savings: Math.round(monthlySurplus * i),
   }))
 
   const noIncomeSet = state.weeklyIncome === 0
+  const weeklyEff = effectiveWeeklyIncome(state)
+
+  const tickColor = dark ? '#9ca3af' : '#6b7280'
+  const gridColor = dark ? '#374151' : '#f0f0f0'
 
   return (
     <div className="space-y-4">
@@ -63,22 +68,26 @@ export default function Savings() {
 
       {noIncomeSet && (
         <div className="card text-center py-6">
-          <p className="text-sm text-gray-500">Set your weekly income in the <strong>Categories</strong> tab to see projections.</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">Set your income in the <strong>Categories</strong> tab to see projections.</p>
         </div>
       )}
 
       {/* 12-month chart */}
       {!noIncomeSet && monthlySurplus !== 0 && (
         <div className="card">
-          <p className="text-sm font-medium text-gray-700 mb-4">12-month savings projection</p>
+          <p className="text-sm font-medium text-gray-700 dark:text-gray-200 mb-4">12-month savings projection</p>
           <div style={{ height: 180 }}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={projectionData} margin={{ left: 0, right: 8, top: 4, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="month" tick={{ fontSize: 11 }} interval={2} />
-                <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `$${Math.round(v / 1000)}k`} width={40} />
-                <Tooltip formatter={(v: number) => formatMoney(v)} />
-                <ReferenceLine y={0} stroke="#d1d5db" />
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+                <XAxis dataKey="month" tick={{ fontSize: 11, fill: tickColor }} interval={2} />
+                <YAxis tick={{ fontSize: 11, fill: tickColor }} tickFormatter={v => `$${Math.round(v / 1000)}k`} width={40} />
+                <Tooltip
+                  formatter={(v: number) => formatMoney(v)}
+                  contentStyle={{ background: dark ? '#1f2937' : '#fff', border: `1px solid ${dark ? '#374151' : '#e5e7eb'}`, borderRadius: 8 }}
+                  labelStyle={{ color: dark ? '#f3f4f6' : '#111827' }}
+                />
+                <ReferenceLine y={0} stroke={dark ? '#4b5563' : '#d1d5db'} />
                 <Line
                   type="monotone"
                   dataKey="savings"
@@ -90,13 +99,15 @@ export default function Savings() {
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <p className="text-xs text-gray-400 mt-2">Based on {formatMoney(state.weeklyIncome)}/wk income minus {formatMoney(getTotalWeeklyBudget(state.categories))}/wk in budgeted categories.</p>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
+            Based on {formatMoney(weeklyEff)}/wk income minus {formatMoney(getTotalWeeklyBudget(state.categories))}/wk in budgeted categories.
+          </p>
         </div>
       )}
 
       {/* Add goal */}
       <div className="card">
-        <p className="text-sm font-medium text-gray-700 mb-3">Add savings goal</p>
+        <p className="text-sm font-medium text-gray-700 dark:text-gray-200 mb-3">Add savings goal</p>
         <div className="space-y-2">
           <input
             className="input"
@@ -106,7 +117,7 @@ export default function Savings() {
           />
           <div className="grid grid-cols-2 gap-2">
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span>
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 text-sm">$</span>
               <input
                 className="input pl-7"
                 type="number"
@@ -117,7 +128,7 @@ export default function Savings() {
               />
             </div>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span>
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 text-sm">$</span>
               <input
                 className="input pl-7"
                 type="number"
@@ -149,42 +160,41 @@ export default function Savings() {
                   <div className="flex items-center gap-2">
                     {done
                       ? <CheckCircle2 size={16} className="text-emerald-500" />
-                      : <Clock size={16} className="text-gray-400" />}
-                    <span className="text-sm font-medium text-gray-800">{goal.name}</span>
+                      : <Clock size={16} className="text-gray-400 dark:text-gray-500" />}
+                    <span className="text-sm font-medium text-gray-800 dark:text-gray-100">{goal.name}</span>
                   </div>
                   <button
                     onClick={() => deleteGoal(goal.id)}
-                    className="text-gray-300 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
+                    className="text-gray-300 dark:text-gray-600 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
                     aria-label="Delete goal"
                   >
                     <Trash2 size={14} />
                   </button>
                 </div>
 
-                {/* Progress bar */}
-                <div className="h-2 bg-gray-100 rounded-full overflow-hidden mb-2">
+                <div className="h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden mb-2">
                   <div
                     className="h-full rounded-full transition-all"
                     style={{ width: `${pct}%`, background: done ? '#10b981' : '#4f6ef7' }}
                   />
                 </div>
 
-                <div className="flex justify-between text-xs text-gray-500 mb-2">
+                <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-2">
                   <span>{formatMoney(goal.savedAmount)} saved</span>
                   <span>{pct}% · {formatMoney(goal.targetAmount)} goal</span>
                 </div>
 
                 {done ? (
-                  <p className="text-xs text-emerald-700 bg-emerald-50 rounded-lg px-3 py-2">Goal reached!</p>
+                  <p className="text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg px-3 py-2">Goal reached!</p>
                 ) : eta ? (
-                  <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700 rounded-lg px-3 py-2">
                     At your current savings rate, you'll reach this in{' '}
-                    <strong className="text-gray-800">{eta.months} month{eta.months !== 1 ? 's' : ''}</strong>
-                    {' '}— around <strong className="text-gray-800">{format(eta.date, 'MMMM yyyy')}</strong>.
+                    <strong className="text-gray-800 dark:text-gray-100">{eta.months} month{eta.months !== 1 ? 's' : ''}</strong>
+                    {' '}— around <strong className="text-gray-800 dark:text-gray-100">{format(eta.date, 'MMMM yyyy')}</strong>.
                     {' '}{formatMoney(remaining)} remaining.
                   </p>
                 ) : (
-                  <p className="text-xs text-gray-400 bg-gray-50 rounded-lg px-3 py-2">
+                  <p className="text-xs text-gray-400 dark:text-gray-500 bg-gray-50 dark:bg-gray-700 rounded-lg px-3 py-2">
                     Set your income and category budgets to see an estimated date.
                   </p>
                 )}

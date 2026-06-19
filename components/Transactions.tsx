@@ -78,7 +78,7 @@ export default function Transactions() {
     <div className="space-y-4">
       {/* Add transaction */}
       <div className="card">
-        <p className="text-sm font-medium text-gray-700 mb-3">Add transaction</p>
+        <p className="text-sm font-medium text-gray-700 dark:text-gray-200 mb-3">Add transaction</p>
         <div className="grid grid-cols-2 gap-2 mb-2">
           <input
             className="input col-span-2"
@@ -127,13 +127,13 @@ export default function Transactions() {
 
       {/* CSV / PDF import */}
       <div className="card">
-        <p className="text-sm font-medium text-gray-700 mb-1">Import from CSV or PDF</p>
-        <p className="text-xs text-gray-400 mb-3">
+        <p className="text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">Import from CSV or PDF</p>
+        <p className="text-xs text-gray-400 dark:text-gray-500 mb-3">
           Supports <strong>CSV</strong> (columns: date, description, amount, type) and <strong>PDF</strong> bank statements.
           New transactions go to your first category — re-categorize after import.
         </p>
         {importMsg && (
-          <div className={`flex items-start gap-2 text-xs rounded-lg p-3 mb-3 ${importMsg.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'}`}>
+          <div className={`flex items-start gap-2 text-xs rounded-lg p-3 mb-3 ${importMsg.ok ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300' : 'bg-red-50 dark:bg-red-900/30 text-red-800 dark:text-red-300'}`}>
             <AlertCircle size={14} className="mt-0.5 shrink-0" />
             {importMsg.text}
           </div>
@@ -147,20 +147,20 @@ export default function Transactions() {
       {/* All transactions */}
       <div className="card">
         <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-medium text-gray-700">All transactions</p>
-          <span className="text-xs text-gray-400">{sorted.length} total</span>
+          <p className="text-sm font-medium text-gray-700 dark:text-gray-200">All transactions</p>
+          <span className="text-xs text-gray-400 dark:text-gray-500">{sorted.length} total</span>
         </div>
         {sorted.length === 0 ? (
-          <p className="text-sm text-gray-400 text-center py-6">No transactions yet. Add one above or import a CSV.</p>
+          <p className="text-sm text-gray-400 dark:text-gray-500 text-center py-6">No transactions yet. Add one above or import a CSV.</p>
         ) : (
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-gray-100 dark:divide-gray-700">
             {sorted.map(tx => {
               const cat = state.categories.find(c => c.id === tx.categoryId)
               return (
                 <li key={tx.id} className="flex items-center justify-between py-2.5 group">
                   <div>
-                    <p className="text-sm text-gray-800">{tx.description}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">
+                    <p className="text-sm text-gray-800 dark:text-gray-100">{tx.description}</p>
+                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
                       {cat?.name ?? 'Uncategorized'} · {format(parseISO(tx.date), 'MMM d, yyyy')}
                     </p>
                   </div>
@@ -170,7 +170,7 @@ export default function Transactions() {
                     </span>
                     <button
                       onClick={() => deleteTransaction(tx.id)}
-                      className="text-gray-300 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
+                      className="text-gray-300 dark:text-gray-600 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
                       aria-label="Delete transaction"
                     >
                       <Trash2 size={14} />

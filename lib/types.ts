@@ -25,6 +25,7 @@ export interface SavingsGoal {
 
 export interface AppState {
   weeklyIncome: number
+  payFrequency: 'weekly' | 'biweekly'
   categories: Category[]
   transactions: Transaction[]
   goals: SavingsGoal[]
@@ -37,6 +38,7 @@ export const DEFAULT_COLORS = [
 
 export const DEFAULT_STATE: AppState = {
   weeklyIncome: 0,
+  payFrequency: 'weekly',
   categories: [
     { id: 'c1', name: 'Food & dining', weeklyBudget: 150, color: '#4f6ef7' },
     { id: 'c2', name: 'Transport', weeklyBudget: 80, color: '#1D9E75' },

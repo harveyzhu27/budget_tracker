@@ -11,11 +11,13 @@ interface AppContextValue {
   addTransaction: (tx: Omit<Transaction, 'id'>) => void
   deleteTransaction: (id: string) => void
   addCategory: (cat: Omit<Category, 'id' | 'color'>) => void
+  updateCategory: (id: string, updates: Partial<Pick<Category, 'name' | 'weeklyBudget'>>) => void
   deleteCategory: (id: string) => void
   setWeeklyIncome: (income: number) => void
   addGoal: (goal: Omit<SavingsGoal, 'id'>) => void
   deleteGoal: (id: string) => void
   importTransactions: (txs: Omit<Transaction, 'id'>[], defaultCategoryId: string) => number
+  setPayFrequency: (freq: 'weekly' | 'biweekly') => void
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -28,7 +30,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const stored = localStorage.getItem('budgetApp_v2')
-      if (stored) setState(JSON.parse(stored))
+      if (stored) {
+        const parsed = JSON.parse(stored)
+        setState({ ...DEFAULT_STATE, ...parsed })
+      }
     } catch {}
     setHydrated(true)
   }, [])
@@ -54,12 +59,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     update(s => ({ ...s, categories: [...s.categories, { ...cat, id: generateId(), color }] }))
   }
 
+  function updateCategory(id: string, updates: Partial<Pick<Category, 'name' | 'weeklyBudget'>>) {
+    update(s => ({ ...s, categories: s.categories.map(c => c.id === id ? { ...c, ...updates } : c) }))
+  }
+
   function deleteCategory(id: string) {
     update(s => ({ ...s, categories: s.categories.filter(c => c.id !== id) }))
   }
 
   function setWeeklyIncome(income: number) {
     update(s => ({ ...s, weeklyIncome: income }))
+  }
+
+  function setPayFrequency(freq: 'weekly' | 'biweekly') {
+    update(s => ({ ...s, payFrequency: freq }))
   }
 
   function addGoal(goal: Omit<SavingsGoal, 'id'>) {
@@ -82,10 +95,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <AppContext.Provider value={{
       state, weekOffset, setWeekOffset,
       addTransaction, deleteTransaction,
-      addCategory, deleteCategory,
+      addCategory, updateCategory, deleteCategory,
       setWeeklyIncome,
       addGoal, deleteGoal,
       importTransactions,
+      setPayFrequency,
     }}>
       {children}
     </AppContext.Provider>
