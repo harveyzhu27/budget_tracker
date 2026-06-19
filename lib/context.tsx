@@ -16,7 +16,7 @@ interface AppContextValue {
   setWeeklyIncome: (income: number) => void
   addGoal: (goal: Omit<SavingsGoal, 'id'>) => void
   deleteGoal: (id: string) => void
-  importTransactions: (txs: Omit<Transaction, 'id'>[], defaultCategoryId: string) => number
+  importTransactions: (txs: (Omit<Transaction, 'id'> & { categoryName?: string })[], defaultCategoryId: string) => number
   setPayFrequency: (freq: 'weekly' | 'biweekly') => void
 }
 
@@ -83,10 +83,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     update(s => ({ ...s, goals: s.goals.filter(g => g.id !== id) }))
   }
 
-  function importTransactions(txs: Omit<Transaction, 'id'>[], defaultCategoryId: string): number {
-    const newTxs = txs.map(tx => ({ ...tx, id: generateId(), categoryId: defaultCategoryId }))
-    update(s => ({ ...s, transactions: [...s.transactions, ...newTxs] }))
-    return newTxs.length
+  function importTransactions(txs: (Omit<Transaction, 'id'> & { categoryName?: string })[], defaultCategoryId: string): number {
+    update(s => {
+      const newTxs = txs.map(({ categoryName, ...tx }) => {
+        let categoryId = defaultCategoryId
+        if (categoryName) {
+          const match = s.categories.find(c => c.name.toLowerCase() === categoryName.toLowerCase())
+          if (match) categoryId = match.id
+        }
+        return { ...tx, id: generateId(), categoryId }
+      })
+      return { ...s, transactions: [...s.transactions, ...newTxs] }
+    })
+    return txs.length
   }
 
   if (!hydrated) return null

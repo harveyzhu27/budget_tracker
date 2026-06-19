@@ -119,11 +119,13 @@ export function parseCSVRow(row: Record<string, string>): {
   description: string
   amount: number
   type: 'expense' | 'income'
+  categoryName?: string
 } | null {
   const dateStr = row['date'] || row['Date'] || row['DATE'] || ''
   const desc = row['description'] || row['Description'] || row['memo'] || row['Memo'] || ''
   const amtStr = row['amount'] || row['Amount'] || row['debit'] || row['Debit'] || ''
   const typeStr = (row['type'] || row['Type'] || 'expense').toLowerCase()
+  const categoryName = (row['category'] || row['Category'] || '').trim() || undefined
 
   const amount = parseFloat(String(amtStr).replace(/[$,\s]/g, ''))
   if (!desc || isNaN(amount) || amount <= 0 || !dateStr) return null
@@ -141,5 +143,6 @@ export function parseCSVRow(row: Record<string, string>): {
     description: desc.trim(),
     amount,
     type: typeStr.includes('income') ? 'income' : 'expense',
+    categoryName,
   }
 }
